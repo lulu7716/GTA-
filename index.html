@@ -28,7 +28,10 @@ button:hover{filter:brightness(1.12);transform:translateY(-1px)}
 #toast{position:fixed;top:90px;left:50%;transform:translateX(-50%);padding:11px 16px;opacity:0;transition:.25s;pointer-events:none}
 #toast.show{opacity:1}
 #garage{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 28px));padding:22px;display:none;z-index:4}
-#garage h2{margin:0 0 8px;color:var(--cyan);letter-spacing:2px}
+#garage h2,#shop h2{margin:0 0 8px;color:var(--cyan);letter-spacing:2px}
+#shop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 28px));padding:22px;display:none;z-index:4}
+.shopItem{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.shopItem button{padding:8px 11px;font-size:10px}
 .carChoice{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
 .carChoice button{padding:8px 12px;font-size:10px}
 @media(max-width:650px){#stats{gap:9px;padding:8px;font-size:9px}#stats b{font-size:14px}#help{display:none}#map{width:125px;height:94px}#mission{width:220px;font-size:11px}#brand{font-size:12px}}
@@ -36,9 +39,10 @@ button:hover{filter:brightness(1.12);transform:translateY(-1px)}
 <body>
 <canvas id="game"></canvas>
 <div id="hud"><div id="brand" class="panel">N// <span style="color:white">NEON DISTRICT</span></div><div id="stats" class="panel"><div>CRÉDITS<b id="credits">250</b></div><div>VITESSE<b id="speed">0 km/h</b></div><div>VÉHICULE<b id="vehicle">NOVA</b></div></div></div>
-<div id="help" class="panel"><b style="color:var(--cyan)">COMMANDES</b><br><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches · Conduire<br><kbd>E</kbd> · Interaction / mission<br><kbd>M</kbd> · Carte agrandie<br><kbd>R</kbd> · Replacer le véhicule<br><kbd>Échap</kbd> · Pause</div>
+<div id="help" class="panel"><b style="color:var(--cyan)">COMMANDES</b><br><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches · Conduire<br><kbd>E</kbd> · Mission / boutique<br><kbd>G</kbd> · Garage / véhicules<br><kbd>M</kbd> · Carte agrandie<br><kbd>R</kbd> · Replacer le véhicule<br><kbd>Échap</kbd> · Pause</div>
 <div id="mission" class="panel"><strong>MISSION DU JOUR</strong><span id="missionText">Explore la ville et trouve le point de départ bleu.</span><div style="color:#6e91a9;margin-top:8px;font-size:11px" id="missionProgress">0 / 1 objectif</div></div>
 <canvas id="map" width="360" height="270"></canvas><div id="toast" class="panel"></div>
+<div id="shop" class="panel"><h2>BOUTIQUE NÉON</h2><p style="color:#9bb6c9;font-size:12px">Personnalise la couleur de ton véhicule.</p><div id="shopList"></div><button id="closeShop" style="margin-top:16px;width:100%">FERMER</button></div>
 <div id="garage" class="panel"><h2>GARAGE NOVA</h2><p style="color:#9bb6c9;font-size:12px">Choisis ton véhicule. Les crédits sont conservés sur cet appareil.</p><div id="carList"></div><button id="closeGarage" style="margin-top:16px;width:100%">FERMER</button></div>
 <div id="overlay"><div id="menu" class="panel"><div style="color:var(--pink);font-size:11px;letter-spacing:4px;font-weight:900">UNE VILLE. MILLE POSSIBILITÉS.</div><h1>NEON<br><span>DISTRICT</span></h1><p class="subtitle">Explore une métropole futuriste, conduis dans ses quartiers, découvre des lieux secrets et relève des défis de livraison et de pilotage. La ville est à toi.</p><button id="start">ENTRER DANS LA VILLE</button><div class="small">Jeu indépendant original · Prototype jouable · Sauvegarde locale automatique</div></div></div>
 <script>
@@ -62,6 +66,9 @@ for(let y=0;y<H;y+=cell)for(let x=0;x<W;x+=cell){
 }
 const spots=[{x:W/2+440,y:H/2-280,name:'CENTRAL PLAZA',type:'mission'},{x:W/2-650,y:H/2+420,name:'PORT AZUR',type:'delivery'},{x:W/2+720,y:H/2+650,name:'JARDINS LUMIÈRE',type:'park'},{x:W/2-720,y:H/2-600,name:'TOUR NOVA',type:'view'}];
 const shards=Array.from({length:24},(_,i)=>({x:180+((i*317)%2440),y:150+((i*487)%1900),taken:false}));
+const shops=[{x:140,y:140,name:'PIXEL SHOP'},{x:2660,y:1960,name:'COLOR LAB'}];
+const missionStages=[{title:'Première découverte',reward:150},{title:'Livraison express',reward:200},{title:'Tour des quartiers',reward:250}];
+let stage=0;
 for(let i=0;i<34;i++){let vertical=i%2===0;traffic.push({x:Math.random()*W,y:Math.random()*H,a:vertical?Math.PI/2:0,s:.65+Math.random()*.55,c:['#ffbd68','#ff5f91','#a8a4ff','#e9f4ff'][i%4],vertical})}
 let target=spots[0],done=0,cam={x:player.x,y:player.y};
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -85,8 +92,18 @@ function update(dt){
  document.getElementById('credits').textContent=credits;
  shards.forEach(p=>{if(!p.taken&&Math.hypot(player.x-p.x,player.y-p.y)<30){p.taken=true;credits+=25;try{localStorage.setItem('nd_credits',String(credits))}catch(e){}notify('Éclat néon récupéré : +25 crédits')}});
 }
-const keys=new Set();addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'&&running){paused=!paused;notify(paused?'Pause':'Reprise');if(!paused){last=performance.now();requestAnimationFrame(loop)}}if(k==='r'){player.x=cam.x;player.y=cam.y;player.speed=0;notify('Véhicule replacé')}if(k==='m'){mapBig=!mapBig;map.style.width=mapBig?'min(70vw,600px)':'180px';map.style.height=mapBig?'min(70vh,450px)':'135px';notify(mapBig?'Carte agrandie':'Carte réduite')}if(k==='g'&&running){garageOpen=!garageOpen;document.getElementById('garage').style.display=garageOpen?'block':'none';paused=garageOpen;if(garageOpen)renderGarage();else{last=performance.now();requestAnimationFrame(loop)}}
-if(k==='e'&&!garageOpen&&Math.hypot(player.x-target.x,player.y-target.y)<115){credits+=150;done++;try{localStorage.setItem('nd_credits',String(credits))}catch(e){}notify('Défi réussi ! +150 crédits');target=spots[done%spots.length];document.getElementById('missionText').textContent='Nouvel objectif : '+target.name;document.getElementById('missionProgress').textContent='0 / 1 objectif'}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const keys=new Set();addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'&&running){paused=!paused;notify(paused?'Pause':'Reprise');if(!paused){last=performance.now();requestAnimationFrame(loop)}}if(k==='r'){player.x=cam.x;player.y=cam.y;player.speed=0;notify('Véhicule replacé')}if(k==='m'){mapBig=!mapBig;map.style.width=mapBig?'min(70vw,600px)':'180px';map.style.height=mapBig?'min(70vh,450px)':'135px';notify(mapBig?'Carte agrandie':'Carte réduite')}if(k==='g'&&running&&!document.getElementById('shop').style.display.includes('block')){garageOpen=!garageOpen;document.getElementById('garage').style.display=garageOpen?'block':'none';paused=garageOpen;if(garageOpen)renderGarage();else{last=performance.now();requestAnimationFrame(loop)}}
+if(k==='e'&&!garageOpen&&!paused){
+ const shop=shops.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<105);
+ if(shop){openShop()}
+ else if(Math.hypot(player.x-target.x,player.y-target.y)<115){
+ const reward=missionStages[stage].reward;credits+=reward;done++;stage=(stage+1)%missionStages.length;
+ try{localStorage.setItem('nd_credits',String(credits))}catch(e){}
+ notify('Mission terminée : +'+reward+' crédits');
+ target=spots[done%spots.length];
+ document.getElementById('missionText').textContent=missionStages[stage].title+' — rejoins '+target.name;
+ document.getElementById('missionProgress').textContent='Étape '+(stage+1)+' / '+missionStages.length;
+ }}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function draw(){
  ctx.clearRect(0,0,vw,vh);ctx.save();ctx.translate(vw/2-cam.x,vh/2-cam.y);
  ctx.fillStyle='#172633';ctx.fillRect(0,0,W,H);
@@ -95,6 +112,7 @@ function draw(){
  ctx.strokeStyle='#657681';ctx.lineWidth=2;ctx.setLineDash([18,20]);for(let x=road/2;x<W;x+=cell){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=road/2;y<H;y+=cell){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.setLineDash([]);
  parks.forEach(p=>{ctx.fillStyle='#1b493f';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle='#28634e';for(let i=0;i<14;i++){let x=p.x+20+(i*43)%Math.max(1,p.w-30),y=p.y+20+(i*61)%Math.max(1,p.h-30);ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill()}});
  buildings.forEach(b=>{ctx.fillStyle='#0b1420';ctx.fillRect(b.x+7,b.y+9,b.w,b.h);ctx.fillStyle='#263a4b';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='hsla('+b.hue+',85%,70%,.35)';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#a5d9e8';for(let xx=b.x+10;xx<b.x+b.w-5;xx+=18)for(let yy=b.y+12;yy<b.y+b.h-5;yy+=20){ctx.globalAlpha=.35;ctx.fillRect(xx,yy,5,7)}ctx.globalAlpha=1});
+ shops.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.fillStyle='#ff4fa333';ctx.beginPath();ctx.arc(0,0,29,0,7);ctx.fill();ctx.strokeStyle='#ff4fa3';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('SHOP',0,4);ctx.fillText(s.name,0,-40);ctx.restore()});
  spots.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,27+Math.sin(performance.now()/250)*4,0,7);ctx.fillStyle='#4deaff22';ctx.fill();ctx.strokeStyle='#4deaff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(s.name,s.x,s.y-38)});
  traffic.forEach(t=>{ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.vertical?Math.PI/2:0);ctx.fillStyle=t.c;ctx.fillRect(-15,-8,30,16);ctx.fillStyle='#172330';ctx.fillRect(-6,-6,12,12);ctx.restore()});
  // player vehicle
@@ -105,6 +123,9 @@ function draw(){
  mx.clearRect(0,0,360,270);mx.fillStyle='#0c1925';mx.fillRect(0,0,360,270);mx.fillStyle='#31404b';for(let x=0;x<360;x+=36)mx.fillRect(x,0,7,270);for(let y=0;y<270;y+=36)mx.fillRect(0,y,360,7);
  mx.fillStyle='#4deaff';mx.beginPath();mx.arc(player.x/W*360,player.y/H*270,5,0,7);mx.fill();mx.fillStyle='#ff4fa3';mx.beginPath();mx.arc(target.x/W*360,target.y/H*270,5,0,7);mx.fill();
 }
+function openShop(){paused=true;document.getElementById('shop').style.display='block';renderShop()}
+function renderShop(){const el=document.getElementById('shopList');el.innerHTML='';[{name:'Cyan électrique',color:'#4deaff',cost:0},{name:'Rose laser',color:'#ff4fa3',cost:100},{name:'Or solaire',color:'#ffd36a',cost:150},{name:'Violet plasma',color:'#b58aff',cost:200}].forEach(item=>{const row=document.createElement('div');row.className='shopItem';const label=document.createElement('span');label.textContent=item.name+' · '+(item.cost?item.cost+' crédits':'Gratuit');const btn=document.createElement('button');btn.textContent=cars[carIndex].color===item.color?'ACTUELLE':'CHOISIR';btn.disabled=cars[carIndex].color!==item.color&&credits<item.cost;btn.onclick=()=>{if(cars[carIndex].color!==item.color){credits-=item.cost;cars[carIndex].color=item.color;try{localStorage.setItem('nd_credits',String(credits))}catch(e){}document.getElementById('credits').textContent=credits;renderShop();notify('Nouvelle couleur équipée !')}};row.append(label,btn);el.append(row)})}
+document.getElementById('closeShop').onclick=()=>{document.getElementById('shop').style.display='none';paused=false;last=performance.now();requestAnimationFrame(loop)};
 function renderGarage(){const el=document.getElementById('carList');el.innerHTML='';cars.forEach((c,i)=>{const row=document.createElement('div');row.className='carChoice';const info=document.createElement('span');info.textContent=c.name+' · '+(c.cost?' '+c.cost+' crédits':'Gratuit');const btn=document.createElement('button');btn.textContent=i===carIndex?'ÉQUIPÉ':(c.cost===0||credits>=c.cost?'CHOISIR':'VERROUILLÉ');btn.disabled=i!==carIndex&&c.cost>credits;btn.onclick=()=>{if(i!==carIndex){if(c.cost>0&&carIndex!==i){credits-=c.cost;c.cost=0;try{localStorage.setItem('nd_credits',String(credits))}catch(e){}}carIndex=i;player.speed=0;document.getElementById('vehicle').textContent=c.name;renderGarage();notify(c.name+' sélectionné')}};row.append(info,btn);el.append(row)})}
 document.getElementById('closeGarage').onclick=()=>{garageOpen=false;document.getElementById('garage').style.display='none';paused=false;last=performance.now();requestAnimationFrame(loop)};
 function loop(t){if(!running||paused)return;let dt=Math.min(2,(t-last)/16.67);last=t;update(dt);draw();requestAnimationFrame(loop)}
