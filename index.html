@@ -113,7 +113,11 @@ const spots=[{x:W/2+440,y:H/2-280,name:'CENTRAL PLAZA',type:'mission'},{x:W/2-65
 const shards=Array.from({length:24},(_,i)=>({x:180+((i*317)%2440),y:150+((i*487)%1900),taken:false}));
 try{const savedShards=JSON.parse(localStorage.getItem('nd_taken_shards')||'[]');if(Array.isArray(savedShards))savedShards.forEach(i=>{if(Number.isInteger(i)&&shards[i])shards[i].taken=true})}catch(e){}
 const shops=[{x:323,y:323,name:'PIXEL SHOP'},{x:2563,y:2003,name:'COLOR LAB'}];
-const missionStages=[{title:'Première découverte',reward:150},{title:'Livraison express',reward:200},{title:'Tour des quartiers',reward:250}];
+const missionStages=[
+ {title:'EXPLORATION DU CENTRE',description:'Rejoins la place centrale et repère le point d’observation.',action:'valider la découverte',reward:150},
+ {title:'LIVRAISON AU PORT',description:'Apporte le colis jusqu’au point de rendez-vous du Port Azur.',action:'confirmer la livraison',reward:200},
+ {title:'PAUSE AUX JARDINS',description:'Traverse la ville et retrouve le repère des Jardins Lumière.',action:'valider ton passage',reward:250}
+];
 const interiors=[
  {x:883,y:603,name:'CAFÉ PIXEL',npc:'🧑‍🍳',greeting:'Mina, la gérante : « Bienvenue au Café Pixel ! Tu peux m’aider à tester notre nouvelle boisson énergisante ? »',task:'Mini-défi : découvre le café et gagne 60 crédits.',reward:60,done:false},
  {x:1723,y:1443,name:'ARCADE NOVA',npc:'🕹️',greeting:'Noé, le responsable : « Salut ! La borne rétro fonctionne à nouveau. Tu veux tenter le défi arcade ? »',task:'Mini-défi : participe à la session arcade et gagne 80 crédits.',reward:80,done:false}
@@ -122,7 +126,7 @@ let activeInterior=null;
 let stage=0,done=0;
 try{stage=Math.max(0,Math.min(missionStages.length-1,Number(localStorage.getItem('nd_mission_stage'))||0));done=Math.max(0,Number(localStorage.getItem('nd_missions_done'))||0)}catch(e){}
 for(let i=0;i<34;i++){let vertical=i%2===0;traffic.push({x:Math.random()*W,y:Math.random()*H,a:vertical?Math.PI/2:0,s:.65+Math.random()*.55,c:['#ffbd68','#ff5f91','#a8a4ff','#e9f4ff'][i%4],vertical})}
-let target=spots[done%spots.length],cam={x:player.x,y:player.y};
+let target=spots[stage],cam={x:player.x,y:player.y};
 const pedestrians=Array.from({length:22},(_,i)=>({x:i%2===0?40+((i*193)%2720):Math.floor(i/2%10)*280+(i%4===1?10:76),y:i%2===0?Math.floor(i/2%8)*280+(i%4===0?10:76):50+((i*173)%2100),vertical:i%2===1,dir:i%3===0?-1:1,pace:.22+(i%5)*.045,phase:i*.8,shirt:['#f4bd75','#8ce3d6','#e9a1d1','#b5baff'][i%4]}));
 let cityClock=0;
 // Robots de quartier et récupération automatique des cubes, sans sang ni détails choquants.
@@ -151,8 +155,9 @@ function update(dt){
  cam.x+=(player.x-cam.x)*Math.min(1,.12*dt);cam.y+=(player.y-cam.y)*Math.min(1,.12*dt);
  let dist=Math.hypot(player.x-target.x,player.y-target.y);
  document.getElementById('speed').textContent=Math.round(Math.abs(player.speed)*22)+' km/h';
- if(dist<95){document.getElementById('missionText').textContent='Appuie sur E pour '+(target.type==='delivery'?'livrer le colis':'valider la découverte')+' : '+target.name;document.getElementById('missionProgress').textContent='Objectif à portée';}
- else {document.getElementById('missionText').textContent='Rejoins : '+target.name;document.getElementById('missionProgress').textContent=Math.round(dist)+' m restants';}
+ const currentMission=missionStages[stage];
+ if(dist<95){document.getElementById('missionText').textContent='Appuie sur E pour '+currentMission.action+' : '+target.name;document.getElementById('missionProgress').textContent='Objectif à portée · +'+currentMission.reward+' crédits';}
+ else {document.getElementById('missionText').textContent=currentMission.description+' ('+target.name+')';document.getElementById('missionProgress').textContent=Math.round(dist)+' m restants · Récompense : '+currentMission.reward+' crédits';}
  document.getElementById('credits').textContent=credits;
  shards.forEach(p=>{if(!p.taken&&Math.hypot(player.x-p.x,player.y-p.y)<30){p.taken=true;credits+=25;try{localStorage.setItem('nd_credits',String(credits));localStorage.setItem('nd_taken_shards',JSON.stringify(shards.map((shard,index)=>shard.taken?index:null).filter(index=>index!==null)))}catch(e){}notify('Éclat néon récupéré : +25 crédits')}});
 }
@@ -205,9 +210,9 @@ if(k==='e'&&!garageOpen&&!paused){
  const reward=missionStages[stage].reward;credits+=reward;done++;stage=(stage+1)%missionStages.length;
  try{localStorage.setItem('nd_credits',String(credits));localStorage.setItem('nd_mission_stage',String(stage));localStorage.setItem('nd_missions_done',String(done))}catch(e){}
  notify('Mission terminée : +'+reward+' crédits');
- target=spots[done%spots.length];
- document.getElementById('missionText').textContent=missionStages[stage].title+' — rejoins '+target.name;
- document.getElementById('missionProgress').textContent='Étape '+(stage+1)+' / '+missionStages.length;
+ target=spots[stage];
+ document.getElementById('missionText').textContent=missionStages[stage].description+' ('+target.name+')';
+ document.getElementById('missionProgress').textContent='Étape '+(stage+1)+' / '+missionStages.length+' · Récompense : '+missionStages[stage].reward+' crédits';
  }}}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function draw(){
  ctx.clearRect(0,0,vw,vh);ctx.save();ctx.translate(vw/2-cam.x,vh/2-cam.y);
