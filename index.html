@@ -144,11 +144,22 @@ document.querySelectorAll('.touchBtn[data-key]').forEach(btn=>{
  const up=e=>{e.preventDefault();btn.classList.remove('pressed');pressKey(key,false)};
  btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);
 });
-function triggerAction(action){
- if(action==='interact')document.dispatchEvent(new KeyboardEvent('keydown',{key:'e'}));
- if(action==='brake')pressKey('s',true);
- if(action==='garage')document.dispatchEvent(new KeyboardEvent('keydown',{key:'g'}));
+function tapKey(key){
+ document.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
+ document.dispatchEvent(new KeyboardEvent('keyup',{key,bubbles:true}));
 }
+function triggerAction(action){
+ if(action==='interact')tapKey('e');
+ if(action==='brake')pressKey('s',true);
+ if(action==='garage')tapKey('g');
+}
+// Si le joueur change d'application ou perd le focus, aucune commande ne reste bloquée.
+function releaseTouchKeys(){
+ keys.clear();
+ document.querySelectorAll('.touchBtn.pressed').forEach(btn=>btn.classList.remove('pressed'));
+}
+addEventListener('blur',releaseTouchKeys);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseTouchKeys()});
 document.querySelectorAll('.touchBtn[data-action]').forEach(btn=>{
  const action=btn.dataset.action;
  if(action==='brake'){
