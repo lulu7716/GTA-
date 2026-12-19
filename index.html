@@ -80,6 +80,23 @@ let vw=innerWidth,vh=innerHeight,dpr=Math.min(devicePixelRatio||1,2),running=fal
 try{const saved=localStorage.getItem('nd_credits');credits=saved===null?250:Math.max(0,Number(saved)||0)}catch(e){}
 const cars=[{name:'NOVA',cost:0,speed:6.8,color:'#4deaff'},{name:'PULSE',cost:450,speed:8.2,color:'#ff4fa3'},{name:'COMET',cost:900,speed:10,color:'#ffd36a'}];
 let carIndex=0;
+let ownedCars=[0];
+function saveGarage(){
+ try{
+  localStorage.setItem('nd_owned_cars',JSON.stringify(ownedCars));
+  localStorage.setItem('nd_car_index',String(carIndex));
+  localStorage.setItem('nd_car_colors',JSON.stringify(cars.map(c=>c.color)));
+  localStorage.setItem('nd_credits',String(credits));
+ }catch(e){}
+}
+try{
+ const owned=JSON.parse(localStorage.getItem('nd_owned_cars')||'[0]');
+ if(Array.isArray(owned))ownedCars=[...new Set([0,...owned.filter(i=>Number.isInteger(i)&&i>=0&&i<cars.length)])];
+ const selected=Number(localStorage.getItem('nd_car_index'));
+ if(Number.isInteger(selected)&&ownedCars.includes(selected))carIndex=selected;
+ const colors=JSON.parse(localStorage.getItem('nd_car_colors')||'null');
+ if(Array.isArray(colors))colors.forEach((color,i)=>{if(i<cars.length&&typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))cars[i].color=color});
+}catch(e){}
 function resize(){vw=innerWidth;vh=innerHeight;canvas.width=Math.floor(vw*dpr);canvas.height=Math.floor(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
 const player={x:W/2,y:H/2,angle:0,speed:0,color:'#4deaff'};
@@ -240,9 +257,9 @@ function enterInterior(place){activeInterior=place;paused=true;document.getEleme
 document.getElementById('roomAction').onclick=()=>{if(!activeInterior||activeInterior.done)return;activeInterior.done=true;credits+=activeInterior.reward;try{localStorage.setItem('nd_credits',String(credits))}catch(e){}document.getElementById('credits').textContent=credits;document.getElementById('roomText').textContent='Bravo ! Le personnage te remercie. Tu as gagné '+activeInterior.reward+' crédits. Reviens quand tu veux !';document.getElementById('roomAction').textContent='DÉFI TERMINÉ';document.getElementById('roomAction').disabled=true;notify('Mini-défi réussi : +'+activeInterior.reward+' crédits')}
 document.getElementById('leaveRoom').onclick=()=>{document.getElementById('interior').style.display='none';activeInterior=null;paused=false;last=performance.now();requestAnimationFrame(loop)};
 function openShop(){paused=true;document.getElementById('shop').style.display='block';renderShop()}
-function renderShop(){const el=document.getElementById('shopList');el.innerHTML='';[{name:'Cyan électrique',color:'#4deaff',cost:0},{name:'Rose laser',color:'#ff4fa3',cost:100},{name:'Or solaire',color:'#ffd36a',cost:150},{name:'Violet plasma',color:'#b58aff',cost:200}].forEach(item=>{const row=document.createElement('div');row.className='shopItem';const label=document.createElement('span');label.textContent=item.name+' · '+(item.cost?item.cost+' crédits':'Gratuit');const btn=document.createElement('button');btn.textContent=cars[carIndex].color===item.color?'ACTUELLE':'CHOISIR';btn.disabled=cars[carIndex].color!==item.color&&credits<item.cost;btn.onclick=()=>{if(cars[carIndex].color!==item.color){credits-=item.cost;cars[carIndex].color=item.color;try{localStorage.setItem('nd_credits',String(credits))}catch(e){}document.getElementById('credits').textContent=credits;renderShop();notify('Nouvelle couleur équipée !')}};row.append(label,btn);el.append(row)})}
+function renderShop(){const el=document.getElementById('shopList');el.innerHTML='';[{name:'Cyan électrique',color:'#4deaff',cost:0},{name:'Rose laser',color:'#ff4fa3',cost:100},{name:'Or solaire',color:'#ffd36a',cost:150},{name:'Violet plasma',color:'#b58aff',cost:200}].forEach(item=>{const row=document.createElement('div');row.className='shopItem';const label=document.createElement('span');label.textContent=item.name+' · '+(item.cost?item.cost+' crédits':'Gratuit');const btn=document.createElement('button');btn.textContent=cars[carIndex].color===item.color?'ACTUELLE':'CHOISIR';btn.disabled=cars[carIndex].color!==item.color&&credits<item.cost;btn.onclick=()=>{if(cars[carIndex].color!==item.color){credits-=item.cost;cars[carIndex].color=item.color;saveGarage();document.getElementById('credits').textContent=credits;renderShop();notify('Nouvelle couleur équipée !')}};row.append(label,btn);el.append(row)})}
 document.getElementById('closeShop').onclick=()=>{document.getElementById('shop').style.display='none';paused=false;last=performance.now();requestAnimationFrame(loop)};
-function renderGarage(){const el=document.getElementById('carList');el.innerHTML='';cars.forEach((c,i)=>{const row=document.createElement('div');row.className='carChoice';const info=document.createElement('span');info.textContent=c.name+' · '+(c.cost?' '+c.cost+' crédits':'Gratuit');const btn=document.createElement('button');btn.textContent=i===carIndex?'ÉQUIPÉ':(c.cost===0||credits>=c.cost?'CHOISIR':'VERROUILLÉ');btn.disabled=i!==carIndex&&c.cost>credits;btn.onclick=()=>{if(i!==carIndex){if(c.cost>0&&carIndex!==i){credits-=c.cost;c.cost=0;try{localStorage.setItem('nd_credits',String(credits))}catch(e){}}carIndex=i;player.speed=0;document.getElementById('vehicle').textContent=c.name;renderGarage();notify(c.name+' sélectionné')}};row.append(info,btn);el.append(row)})}
+function renderGarage(){const el=document.getElementById('carList');el.innerHTML='';cars.forEach((c,i)=>{const row=document.createElement('div');row.className='carChoice';const info=document.createElement('span');info.textContent=c.name+' · '+(ownedCars.includes(i)?'Possédé':c.cost+' crédits');const btn=document.createElement('button');btn.textContent=i===carIndex?'ÉQUIPÉ':(ownedCars.includes(i)?'ÉQUIPER':(credits>=c.cost?'ACHETER':'VERROUILLÉ'));btn.disabled=i===carIndex||(!ownedCars.includes(i)&&credits<c.cost);btn.onclick=()=>{if(!ownedCars.includes(i)){credits-=c.cost;ownedCars.push(i);document.getElementById('credits').textContent=credits;notify(c.name+' acheté !')}carIndex=i;player.speed=0;document.getElementById('vehicle').textContent=c.name;saveGarage();renderGarage();notify(c.name+' sélectionné')};row.append(info,btn);el.append(row)})}
 document.getElementById('closeGarage').onclick=()=>{garageOpen=false;document.getElementById('garage').style.display='none';paused=false;last=performance.now();requestAnimationFrame(loop)};
 function loop(t){if(!running||paused)return;let dt=Math.min(2,(t-last)/16.67);last=t;update(dt);draw();requestAnimationFrame(loop)}
 draw();
