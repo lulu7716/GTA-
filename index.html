@@ -130,21 +130,21 @@ const shards=Array.from({length:24},(_,i)=>({x:180+((i*317)%2440),y:150+((i*487)
 try{const savedShards=JSON.parse(localStorage.getItem('nd_taken_shards')||'[]');if(Array.isArray(savedShards))savedShards.forEach(i=>{if(Number.isInteger(i)&&shards[i])shards[i].taken=true})}catch(e){}
 const shops=[{x:323,y:323,name:'PIXEL SHOP'},{x:2563,y:2003,name:'COLOR LAB'}];
 const missionStages=[
- {title:'EXPLORATION DU CENTRE',description:'Rejoins la place centrale et repère le point d’observation.',action:'valider la découverte',reward:150},
- {title:'LIVRAISON AU PORT',description:'Apporte le colis jusqu’au point de rendez-vous du Port Azur.',action:'confirmer la livraison',reward:200},
- {title:'PAUSE AUX JARDINS',description:'Traverse la ville et retrouve le repère des Jardins Lumière.',action:'valider ton passage',reward:250},
+ {title:'EXPLORATION DU CENTRE',description:'Rejoins la place centrale et repère le point d’observation.',action:'valider la découverte',reward:150,style:'slow'},
+ {title:'LIVRAISON AU PORT',description:'Apporte le colis jusqu’au point de rendez-vous du Port Azur.',action:'confirmer la livraison',reward:200,style:'cruise'},
+ {title:'PAUSE AUX JARDINS',description:'Traverse la ville et retrouve le repère des Jardins Lumière.',action:'valider ton passage',reward:250,style:'slow'},
  {title:'DIRECTION LA GARE',description:'Retrouve la grande gare et découvre son quartier animé.',action:'valider ton arrivée',reward:160},
  {title:'LES TRÉSORS DU MARCHÉ',description:'Pars à la découverte des étals du Marché Central.',action:'confirmer ta visite',reward:175},
- {title:'PROMENADE AU SUD',description:'Suis les avenues jusqu’à la Promenade Sud.',action:'valider la promenade',reward:180},
- {title:'VUE SUR LA VILLE',description:'Monte jusqu’à l’Observatoire pour admirer la métropole.',action:'valider le point de vue',reward:190},
+ {title:'PROMENADE AU SUD',description:'Suis les avenues jusqu’à la Promenade Sud.',action:'valider la promenade',reward:180,style:'cruise'},
+ {title:'VUE SUR LA VILLE',description:'Monte jusqu’à l’Observatoire pour admirer la métropole.',action:'valider le point de vue',reward:190,style:'slow'},
  {title:'LE QUARTIER DES ARTS',description:'Explore les rues créatives du Quartier des Arts.',action:'confirmer la découverte',reward:200},
  {title:'LES SERRES DU PARC',description:'Retrouve les serres cachées dans le grand parc.',action:'valider ta visite',reward:185},
  {title:'RENDEZ-VOUS DES INVENTEURS',description:'Rejoins la Place des Inventeurs et découvre ses créations.',action:'confirmer ton passage',reward:210},
  {title:'BELVÉDÈRE NORD',description:'Traverse la ville pour atteindre le Belvédère Nord.',action:'valider le panorama',reward:220},
  {title:'LIVRAISON AUX DOCKS',description:'Apporte le paquet au point de rendez-vous des Docks Lumière.',action:'confirmer la livraison',reward:230},
  {title:'SECRETS DE LA VIEILLE VILLE',description:'Retrouve la Vieille Ville et explore ses petites rues.',action:'valider l’exploration',reward:240},
- {title:'DÉFI DES AVENUES',description:'Traverse les grandes avenues et retrouve la Place des Inventeurs.',action:'valider le défi des avenues',reward:215},
- {title:'DERNIER ARRÊT : TERMINUS AZUR',description:'Termine ton grand tour de la ville au Terminus Azur.',action:'valider l’arrivée finale',reward:300}
+ {title:'DÉFI DES AVENUES',description:'Traverse les grandes avenues et retrouve la Place des Inventeurs.',action:'valider le défi des avenues',reward:215,style:'cruise'},
+ {title:'DERNIER ARRÊT : TERMINUS AZUR',description:'Termine ton grand tour de la ville au Terminus Azur.',action:'valider l’arrivée finale',reward:300,style:'slow'}
 ];
 const interiors=[
  {x:883,y:603,name:'CAFÉ PIXEL',npc:'🧑‍🍳',greeting:'Mina, la gérante : « Bienvenue au Café Pixel ! Tu peux m’aider à tester notre nouvelle boisson énergisante ? »',task:'Mini-défi : découvre le café et gagne 60 crédits.',reward:60,done:false},
@@ -183,7 +183,7 @@ function update(dt){
  cam.x+=(player.x-cam.x)*Math.min(1,.12*dt);cam.y+=(player.y-cam.y)*Math.min(1,.12*dt);
  document.getElementById('speed').textContent=Math.round(Math.abs(player.speed)*22)+' km/h';
  if(campaignComplete){document.getElementById('missionText').textContent='Grand tour terminé ! La ville reste ouverte : explore librement et profite de tes véhicules.';document.getElementById('missionProgress').textContent='15 / 15 missions terminées · Mode exploration libre';}
- else{const dist=Math.hypot(player.x-target.x,player.y-target.y);const currentMission=missionStages[stage];if(dist<95){document.getElementById('missionText').textContent='Appuie sur E pour '+currentMission.action+' : '+target.name;document.getElementById('missionProgress').textContent='Objectif à portée · +'+currentMission.reward+' crédits';}else{document.getElementById('missionText').textContent=currentMission.description+' ('+target.name+')';document.getElementById('missionProgress').textContent=Math.round(dist)+' m restants · Récompense : '+currentMission.reward+' crédits';}}
+ else{const dist=Math.hypot(player.x-target.x,player.y-target.y);const currentMission=missionStages[stage];if(dist<95){const condition=currentMission.style==='slow'?'Arrête-toi presque complètement puis appuie sur E.':currentMission.style==='cruise'?'Garde une bonne allure puis appuie sur E.':'Appuie sur E pour valider.';document.getElementById('missionText').textContent=condition+' ('+target.name+')';document.getElementById('missionProgress').textContent='Objectif à portée · +'+currentMission.reward+' crédits';}else{document.getElementById('missionText').textContent=currentMission.description+' ('+target.name+')';document.getElementById('missionProgress').textContent=Math.round(dist)+' m restants · Récompense : '+currentMission.reward+' crédits';}}
  document.getElementById('credits').textContent=credits;
  shards.forEach(p=>{if(!p.taken&&Math.hypot(player.x-p.x,player.y-p.y)<30){p.taken=true;credits+=25;try{localStorage.setItem('nd_credits',String(credits));localStorage.setItem('nd_taken_shards',JSON.stringify(shards.map((shard,index)=>shard.taken?index:null).filter(index=>index!==null)))}catch(e){}notify('Éclat néon récupéré : +25 crédits')}});
 }
@@ -233,12 +233,17 @@ if(k==='e'&&!garageOpen&&!paused){
  if(building){enterInterior(building)}
  else if(shop){openShop()}
  else if(!campaignComplete&&Math.hypot(player.x-target.x,player.y-target.y)<115){
- const reward=missionStages[stage].reward;credits+=reward;done++;
+ const currentMission=missionStages[stage];
+ if(currentMission.style==='slow'&&Math.abs(player.speed)>.65){notify('Défi : ralentis et arrête-toi près du repère.');}
+ else if(currentMission.style==='cruise'&&Math.abs(player.speed)<1.5){notify('Défi : arrive en gardant un peu de vitesse.');}
+ else{
+ const reward=currentMission.reward;credits+=reward;done++;
  if(stage>=missionStages.length-1){campaignComplete=true;target=null;}else{stage++;target=spots[stage];}
  try{localStorage.setItem('nd_credits',String(credits));localStorage.setItem('nd_mission_stage',String(stage));localStorage.setItem('nd_missions_done',String(done))}catch(e){}
  if(campaignComplete){notify('Grand tour terminé ! +'+reward+' crédits · Exploration libre débloquée');document.getElementById('missionText').textContent='Grand tour terminé ! Explore librement la ville.';document.getElementById('missionProgress').textContent='15 / 15 missions terminées';}
  else{notify('Mission terminée : +'+reward+' crédits');document.getElementById('missionText').textContent=missionStages[stage].description+' ('+target.name+')';document.getElementById('missionProgress').textContent='Étape '+(stage+1)+' / '+missionStages.length+' · Récompense : '+missionStages[stage].reward+' crédits';}
- }}}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+ }}
+ }}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function draw(){
  ctx.clearRect(0,0,vw,vh);ctx.save();ctx.translate(vw/2-cam.x,vh/2-cam.y);
  ctx.fillStyle='#172633';ctx.fillRect(0,0,W,H);
