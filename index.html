@@ -208,7 +208,25 @@ function draw(){
  if(recoveryBot){ctx.save();ctx.translate(recoveryBot.x,recoveryBot.y);ctx.fillStyle='#d9e8ef';ctx.beginPath();ctx.roundRect(-13,-10,26,20,6);ctx.fill();ctx.fillStyle='#263b4d';ctx.fillRect(-7,-5,14,7);ctx.fillStyle='#4deaff';ctx.fillRect(-4,-3,3,3);ctx.fillRect(2,-3,3,3);ctx.fillStyle='#9fb7c6';ctx.fillRect(-10,9,6,5);ctx.fillRect(4,9,6,5);ctx.restore()}
  // player vehicle
  shards.forEach(p=>{if(!p.taken){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(performance.now()/700);ctx.fillStyle='#ffd36a';ctx.shadowColor='#ffd36a';ctx.shadowBlur=15;ctx.fillRect(-6,-6,12,12);ctx.restore()}});
- ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);ctx.shadowColor=cars[carIndex].color;ctx.shadowBlur=22;ctx.fillStyle=cars[carIndex].color;ctx.beginPath();ctx.roundRect(-22,-12,44,24,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#102b3a';ctx.fillRect(-6,-9,16,18);ctx.fillStyle='#fff';ctx.fillRect(14,-8,5,5);ctx.fillRect(14,3,5,5);ctx.restore();
+ // Voiture du joueur : ombre, carrosserie en plusieurs parties, roues, vitres et éclairage.
+ ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);
+ ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(1,5,27,17,0,0,Math.PI*2);ctx.fill();
+ // Pneus et jantes
+ ctx.fillStyle='#080e16';[[-14,-14],[13,-14],[-14,14],[13,14]].forEach(([x,y])=>{ctx.beginPath();ctx.roundRect(x-5,y-3,11,7,3);ctx.fill();ctx.fillStyle='#9bb3c2';ctx.fillRect(x-2,y-2,4,5);ctx.fillStyle='#080e16'});
+ // Bas de caisse et carrosserie
+ ctx.shadowColor=cars[carIndex].color;ctx.shadowBlur=18;ctx.fillStyle=cars[carIndex].color;ctx.beginPath();ctx.roundRect(-23,-11,46,22,7);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle='rgba(255,255,255,.2)';ctx.beginPath();ctx.roundRect(-17,-9,29,3,2);ctx.fill();
+ // Habitacle et pare-brise
+ ctx.fillStyle='#102b3a';ctx.beginPath();ctx.roundRect(-8,-9,19,18,5);ctx.fill();
+ ctx.fillStyle='#8feaff';ctx.globalAlpha=.72;ctx.beginPath();ctx.moveTo(-5,-7);ctx.lineTo(7,-7);ctx.lineTo(9,-2);ctx.lineTo(-5,-2);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#39738a';ctx.beginPath();ctx.moveTo(-5,2);ctx.lineTo(9,2);ctx.lineTo(7,7);ctx.lineTo(-5,7);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+ // Phares avant et feux arrière
+ ctx.shadowColor='#dffaff';ctx.shadowBlur=13;ctx.fillStyle='#f4ffff';ctx.beginPath();ctx.roundRect(18,-8,4,5,2);ctx.roundRect(18,3,4,5,2);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle='#ff526e';ctx.fillRect(-22,-8,3,5);ctx.fillRect(-22,3,3,5);
+ // Petit aileron et détails latéraux
+ ctx.fillStyle='#172c3a';ctx.fillRect(-20,-13,8,2);ctx.fillRect(-20,11,8,2);
+ ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(15,0);ctx.stroke();
+ ctx.restore();
  ctx.restore();
  // Gentle day/night lighting cycle, without hiding gameplay information.
  const night=(Math.sin(cityClock)+1)/2;
