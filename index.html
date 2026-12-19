@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON DISTRICT — Open City</title>
+<style>
+:root{--cyan:#4deaff;--pink:#ff4fa3;--glass:rgba(7,15,32,.82);--line:rgba(110,225,255,.25)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101d;color:#eef8ff;font-family:Inter,system-ui,Arial,sans-serif}
+canvas{display:block;width:100vw;height:100vh;background:#101b28}
+.panel{background:var(--glass);border:1px solid var(--line);box-shadow:0 12px 40px #0008,inset 0 0 22px #36cfff0a;backdrop-filter:blur(14px);border-radius:16px}
+#hud{position:fixed;inset:14px 14px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
+#brand{padding:12px 16px;font-weight:900;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 16px #2ceaff80}
+#stats{padding:10px 14px;display:flex;gap:18px;font-size:12px;color:#a8c6da;text-transform:uppercase;letter-spacing:1px}
+#stats b{display:block;color:white;font-size:18px;letter-spacing:0;margin-top:3px}
+#mission{position:fixed;left:16px;bottom:16px;padding:14px 16px;width:min(310px,calc(100vw - 32px));font-size:13px}
+#mission strong{color:var(--cyan);display:block;margin-bottom:6px;letter-spacing:1px}
+#map{position:fixed;right:16px;bottom:16px;width:180px;height:135px;border-radius:12px;border:1px solid var(--line);background:#07101ddd}
+#help{position:fixed;right:16px;top:82px;padding:12px 14px;font-size:11px;line-height:1.8;color:#b9cede}
+kbd{border:1px solid #6bdcf766;border-radius:5px;padding:2px 5px;color:#fff;background:#ffffff10}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#163b54aa,#030813ee 70%);z-index:5}
+#menu{width:min(560px,calc(100vw - 32px));padding:34px;text-align:center}
+h1{font-size:clamp(38px,8vw,72px);line-height:.9;margin:8px 0 16px;letter-spacing:-3px}
+h1 span{color:var(--cyan);text-shadow:0 0 28px #4deaff88}
+.subtitle{color:#a7bfd2;line-height:1.6;margin:0 auto 22px;max-width:420px}
+button{border:0;border-radius:10px;padding:13px 20px;font-weight:800;letter-spacing:1px;cursor:pointer;color:#03111c;background:linear-gradient(100deg,var(--cyan),#a1f7ff);box-shadow:0 0 24px #4deaff40}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.small{font-size:11px;color:#7895aa;margin-top:18px}
+#toast{position:fixed;top:90px;left:50%;transform:translateX(-50%);padding:11px 16px;opacity:0;transition:.25s;pointer-events:none}
+#toast.show{opacity:1}
+@media(max-width:650px){#stats{gap:9px;padding:8px;font-size:9px}#stats b{font-size:14px}#help{display:none}#map{width:125px;height:94px}#mission{width:220px;font-size:11px}#brand{font-size:12px}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="brand" class="panel">N// <span style="color:white">NEON DISTRICT</span></div><div id="stats" class="panel"><div>CRÉDITS<b id="credits">250</b></div><div>VITESSE<b id="speed">0 km/h</b></div><div>VÉHICULE<b id="vehicle">NOVA</b></div></div></div>
+<div id="help" class="panel"><b style="color:var(--cyan)">COMMANDES</b><br><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches · Conduire<br><kbd>E</kbd> · Interaction / mission<br><kbd>M</kbd> · Carte agrandie<br><kbd>R</kbd> · Replacer le véhicule<br><kbd>Échap</kbd> · Pause</div>
+<div id="mission" class="panel"><strong>MISSION DU JOUR</strong><span id="missionText">Explore la ville et trouve le point de départ bleu.</span><div style="color:#6e91a9;margin-top:8px;font-size:11px" id="missionProgress">0 / 1 objectif</div></div>
+<canvas id="map" width="360" height="270"></canvas><div id="toast" class="panel"></div>
+<div id="overlay"><div id="menu" class="panel"><div style="color:var(--pink);font-size:11px;letter-spacing:4px;font-weight:900">UNE VILLE. MILLE POSSIBILITÉS.</div><h1>NEON<br><span>DISTRICT</span></h1><p class="subtitle">Explore une métropole futuriste, conduis dans ses quartiers, découvre des lieux secrets et relève des défis de livraison et de pilotage. La ville est à toi.</p><button id="start">ENTRER DANS LA VILLE</button><div class="small">Jeu indépendant original · Prototype jouable · Sauvegarde locale automatique</div></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),map=document.getElementById('map'),mx=map.getContext('2d');
+const W=2800,H=2200,cell=280,road=86;
+let vw=innerWidth,vh=innerHeight,dpr=Math.min(devicePixelRatio||1,2),running=false,paused=false,mapBig=false,last=0,credits=250,toastTimer=0;
+function resize(){vw=innerWidth;vh=innerHeight;canvas.width=Math.floor(vw*dpr);canvas.height=Math.floor(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const player={x:W/2,y:H/2,angle:0,speed:0,color:'#4deaff'};
+const blocks=[],traffic=[],buildings=[],parks=[];
+for(let y=0;y<H;y+=cell)for(let x=0;x<W;x+=cell){
+ const bx=x+road/2,by=y+road/2,bw=cell-road,bh=cell-road;
+ const isPark=((Math.floor(x/cell)*7+Math.floor(y/cell)*11)%9===0);
+ if(isPark){parks.push({x:bx,y:by,w:bw,h:bh});continue}
+ blocks.push({x:bx,y:by,w:bw,h:bh});
+ for(let i=0;i<3;i++){let bw2=48+(i*29)%65,bh2=55+(i*37)%85;let px=bx+18+(i*77)%(Math.max(30,bw-bw2-25)),py=by+18+(i*51)%(Math.max(30,bh-bh2-25));buildings.push({x:px,y:py,w:bw2,h:bh2,hue:(i*48+Math.floor(x+y))%360})}
+}
+const spots=[{x:W/2+440,y:H/2-280,name:'CENTRAL PLAZA',type:'mission'},{x:W/2-650,y:H/2+420,name:'PORT AZUR',type:'delivery'},{x:W/2+720,y:H/2+650,name:'JARDINS LUMIÈRE',type:'park'},{x:W/2-720,y:H/2-600,name:'TOUR NOVA',type:'view'}];
+for(let i=0;i<34;i++){let vertical=i%2===0;traffic.push({x:Math.random()*W,y:Math.random()*H,a:vertical?Math.PI/2:0,s:.65+Math.random()*.55,c:['#ffbd68','#ff5f91','#a8a4ff','#e9f4ff'][i%4],vertical})}
+let target=spots[0],done=0,cam={x:player.x,y:player.y};
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function notify(s){let el=document.getElementById('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
+function start(){running=true;document.getElementById('overlay').style.display='none';last=performance.now();requestAnimationFrame(loop)}
+document.getElementById('start').onclick=start;
+function update(dt){
+ let up=keys.has('z')||keys.has('arrowup')||keys.has('w'),dn=keys.has('s')||keys.has('arrowdown'),left=keys.has('q')||keys.has('arrowleft')||keys.has('a'),right=keys.has('d')||keys.has('arrowright');
+ if(up)player.speed+=.12*dt;if(dn)player.speed-=.15*dt;player.speed*=Math.pow(.985,dt);player.speed=clamp(player.speed,-2.4,6.8);
+ if(left)player.angle-=.045*dt*(.35+Math.abs(player.speed)/4);if(right)player.angle+=.045*dt*(.35+Math.abs(player.speed)/4);
+ let nx=player.x+Math.cos(player.angle)*player.speed*dt,ny=player.y+Math.sin(player.angle)*player.speed*dt;
+ // Streets are the open corridors between city blocks. Buildings gently stop the car.
+ let blocked=buildings.some(b=>nx>b.x-15&&nx<b.x+b.w+15&&ny>b.y-15&&ny<b.y+b.h+15);
+ if(!blocked){player.x=clamp(nx,20,W-20);player.y=clamp(ny,20,H-20)}else player.speed*=-.22;
+ traffic.forEach(t=>{if(t.vertical){t.y+=t.s*dt;if(t.y>H)t.y=0}else{t.x+=t.s*dt;if(t.x>W)t.x=0}});
+ cam.x+=(player.x-cam.x)*Math.min(1,.12*dt);cam.y+=(player.y-cam.y)*Math.min(1,.12*dt);
+ let dist=Math.hypot(player.x-target.x,player.y-target.y);
+ document.getElementById('speed').textContent=Math.round(Math.abs(player.speed)*22)+' km/h';
+ if(dist<95){document.getElementById('missionText').textContent='Appuie sur E pour '+(target.type==='delivery'?'livrer le colis':'valider la découverte')+' : '+target.name;document.getElementById('missionProgress').textContent='Objectif à portée';}
+ else {document.getElementById('missionText').textContent='Rejoins : '+target.name;document.getElementById('missionProgress').textContent=Math.round(dist)+' m restants';}
+ document.getElementById('credits').textContent=credits;
+}
+const keys=new Set();addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'&&running){paused=!paused;notify(paused?'Pause':'Reprise');if(!paused){last=performance.now();requestAnimationFrame(loop)}}if(k==='r'){player.x=cam.x;player.y=cam.y;player.speed=0;notify('Véhicule replacé')}if(k==='m'){mapBig=!mapBig;map.style.width=mapBig?'min(70vw,600px)':'180px';map.style.height=mapBig?'min(70vh,450px)':'135px';notify(mapBig?'Carte agrandie':'Carte réduite')}if(k==='e'&&Math.hypot(player.x-target.x,player.y-target.y)<115){credits+=150;done++;notify('Défi réussi ! +150 crédits');target=spots[done%spots.length];document.getElementById('missionText').textContent='Nouvel objectif : '+target.name;document.getElementById('missionProgress').textContent='0 / 1 objectif'}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+function draw(){
+ ctx.clearRect(0,0,vw,vh);ctx.save();ctx.translate(vw/2-cam.x,vh/2-cam.y);
+ ctx.fillStyle='#172633';ctx.fillRect(0,0,W,H);
+ // street grid
+ ctx.fillStyle='#253440';for(let x=0;x<W;x+=cell)ctx.fillRect(x,0,road,H);for(let y=0;y<H;y+=cell)ctx.fillRect(0,y,W,road);
+ ctx.strokeStyle='#657681';ctx.lineWidth=2;ctx.setLineDash([18,20]);for(let x=road/2;x<W;x+=cell){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=road/2;y<H;y+=cell){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.setLineDash([]);
+ parks.forEach(p=>{ctx.fillStyle='#1b493f';ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle='#28634e';for(let i=0;i<14;i++){let x=p.x+20+(i*43)%Math.max(1,p.w-30),y=p.y+20+(i*61)%Math.max(1,p.h-30);ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill()}});
+ buildings.forEach(b=>{ctx.fillStyle='#0b1420';ctx.fillRect(b.x+7,b.y+9,b.w,b.h);ctx.fillStyle='#263a4b';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='hsla('+b.hue+',85%,70%,.35)';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#a5d9e8';for(let xx=b.x+10;xx<b.x+b.w-5;xx+=18)for(let yy=b.y+12;yy<b.y+b.h-5;yy+=20){ctx.globalAlpha=.35;ctx.fillRect(xx,yy,5,7)}ctx.globalAlpha=1});
+ spots.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,27+Math.sin(performance.now()/250)*4,0,7);ctx.fillStyle='#4deaff22';ctx.fill();ctx.strokeStyle='#4deaff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(s.name,s.x,s.y-38)});
+ traffic.forEach(t=>{ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.vertical?Math.PI/2:0);ctx.fillStyle=t.c;ctx.fillRect(-15,-8,30,16);ctx.fillStyle='#172330';ctx.fillRect(-6,-6,12,12);ctx.restore()});
+ // player vehicle
+ ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);ctx.shadowColor='#4deaff';ctx.shadowBlur=22;ctx.fillStyle='#4deaff';ctx.beginPath();ctx.roundRect(-22,-12,44,24,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#102b3a';ctx.fillRect(-6,-9,16,18);ctx.fillStyle='#fff';ctx.fillRect(14,-8,5,5);ctx.fillRect(14,3,5,5);ctx.restore();
+ ctx.restore();
+ // minimap
+ mx.clearRect(0,0,360,270);mx.fillStyle='#0c1925';mx.fillRect(0,0,360,270);mx.fillStyle='#31404b';for(let x=0;x<360;x+=36)mx.fillRect(x,0,7,270);for(let y=0;y<270;y+=36)mx.fillRect(0,y,360,7);
+ mx.fillStyle='#4deaff';mx.beginPath();mx.arc(player.x/W*360,player.y/H*270,5,0,7);mx.fill();mx.fillStyle='#ff4fa3';mx.beginPath();mx.arc(target.x/W*360,target.y/H*270,5,0,7);mx.fill();
+}
+function loop(t){if(!running||paused)return;let dt=Math.min(2,(t-last)/16.67);last=t;update(dt);draw();requestAnimationFrame(loop)}
+draw();
+})();
+</script></body></html>
