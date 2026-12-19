@@ -154,7 +154,7 @@ let activeInterior=null;
 let stage=0,done=0;
 try{stage=Math.max(0,Math.min(missionStages.length-1,Number(localStorage.getItem('nd_mission_stage'))||0));done=Math.max(0,Number(localStorage.getItem('nd_missions_done'))||0)}catch(e){}
 for(let i=0;i<34;i++){let vertical=i%2===0;traffic.push({x:Math.random()*W,y:Math.random()*H,a:vertical?Math.PI/2:0,s:.65+Math.random()*.55,c:['#ffbd68','#ff5f91','#a8a4ff','#e9f4ff'][i%4],vertical})}
-let target=spots[stage],cam={x:player.x,y:player.y};
+let campaignComplete=done>=missionStages.length;let target=campaignComplete?null:spots[stage],cam={x:player.x,y:player.y};
 const pedestrians=Array.from({length:22},(_,i)=>({x:i%2===0?40+((i*193)%2720):Math.floor(i/2%10)*280+(i%4===1?10:76),y:i%2===0?Math.floor(i/2%8)*280+(i%4===0?10:76):50+((i*173)%2100),vertical:i%2===1,dir:i%3===0?-1:1,pace:.22+(i%5)*.045,phase:i*.8,shirt:['#f4bd75','#8ce3d6','#e9a1d1','#b5baff'][i%4]}));
 let cityClock=0;
 // Robots de quartier et récupération automatique des cubes, sans sang ni détails choquants.
@@ -181,11 +181,9 @@ function update(dt){
   else{recoveryBot.x+=dx/d*Math.min(d,.95*dt);recoveryBot.y+=dy/d*Math.min(d,.95*dt)}
  }
  cam.x+=(player.x-cam.x)*Math.min(1,.12*dt);cam.y+=(player.y-cam.y)*Math.min(1,.12*dt);
- let dist=Math.hypot(player.x-target.x,player.y-target.y);
  document.getElementById('speed').textContent=Math.round(Math.abs(player.speed)*22)+' km/h';
- const currentMission=missionStages[stage];
- if(dist<95){document.getElementById('missionText').textContent='Appuie sur E pour '+currentMission.action+' : '+target.name;document.getElementById('missionProgress').textContent='Objectif à portée · +'+currentMission.reward+' crédits';}
- else {document.getElementById('missionText').textContent=currentMission.description+' ('+target.name+')';document.getElementById('missionProgress').textContent=Math.round(dist)+' m restants · Récompense : '+currentMission.reward+' crédits';}
+ if(campaignComplete){document.getElementById('missionText').textContent='Grand tour terminé ! La ville reste ouverte : explore librement et profite de tes véhicules.';document.getElementById('missionProgress').textContent='15 / 15 missions terminées · Mode exploration libre';}
+ else{const dist=Math.hypot(player.x-target.x,player.y-target.y);const currentMission=missionStages[stage];if(dist<95){document.getElementById('missionText').textContent='Appuie sur E pour '+currentMission.action+' : '+target.name;document.getElementById('missionProgress').textContent='Objectif à portée · +'+currentMission.reward+' crédits';}else{document.getElementById('missionText').textContent=currentMission.description+' ('+target.name+')';document.getElementById('missionProgress').textContent=Math.round(dist)+' m restants · Récompense : '+currentMission.reward+' crédits';}}
  document.getElementById('credits').textContent=credits;
  shards.forEach(p=>{if(!p.taken&&Math.hypot(player.x-p.x,player.y-p.y)<30){p.taken=true;credits+=25;try{localStorage.setItem('nd_credits',String(credits));localStorage.setItem('nd_taken_shards',JSON.stringify(shards.map((shard,index)=>shard.taken?index:null).filter(index=>index!==null)))}catch(e){}notify('Éclat néon récupéré : +25 crédits')}});
 }
@@ -234,13 +232,12 @@ if(k==='e'&&!garageOpen&&!paused){
  const shop=shops.find(p=>Math.hypot(player.x-p.x,player.y-p.y)<105);
  if(building){enterInterior(building)}
  else if(shop){openShop()}
- else if(Math.hypot(player.x-target.x,player.y-target.y)<115){
- const reward=missionStages[stage].reward;credits+=reward;done++;stage=(stage+1)%missionStages.length;
+ else if(!campaignComplete&&Math.hypot(player.x-target.x,player.y-target.y)<115){
+ const reward=missionStages[stage].reward;credits+=reward;done++;
+ if(stage>=missionStages.length-1){campaignComplete=true;target=null;}else{stage++;target=spots[stage];}
  try{localStorage.setItem('nd_credits',String(credits));localStorage.setItem('nd_mission_stage',String(stage));localStorage.setItem('nd_missions_done',String(done))}catch(e){}
- notify('Mission terminée : +'+reward+' crédits');
- target=spots[stage];
- document.getElementById('missionText').textContent=missionStages[stage].description+' ('+target.name+')';
- document.getElementById('missionProgress').textContent='Étape '+(stage+1)+' / '+missionStages.length+' · Récompense : '+missionStages[stage].reward+' crédits';
+ if(campaignComplete){notify('Grand tour terminé ! +'+reward+' crédits · Exploration libre débloquée');document.getElementById('missionText').textContent='Grand tour terminé ! Explore librement la ville.';document.getElementById('missionProgress').textContent='15 / 15 missions terminées';}
+ else{notify('Mission terminée : +'+reward+' crédits');document.getElementById('missionText').textContent=missionStages[stage].description+' ('+target.name+')';document.getElementById('missionProgress').textContent='Étape '+(stage+1)+' / '+missionStages.length+' · Récompense : '+missionStages[stage].reward+' crédits';}
  }}}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 function draw(){
  ctx.clearRect(0,0,vw,vh);ctx.save();ctx.translate(vw/2-cam.x,vh/2-cam.y);
@@ -287,7 +284,7 @@ function draw(){
  ctx.fillRect(0,0,vw,vh);
  // minimap
  mx.clearRect(0,0,360,270);mx.fillStyle='#0c1925';mx.fillRect(0,0,360,270);mx.fillStyle='#31404b';for(let x=0;x<360;x+=36)mx.fillRect(x,0,7,270);for(let y=0;y<270;y+=36)mx.fillRect(0,y,360,7);
- mx.fillStyle='#4deaff';mx.beginPath();mx.arc(player.x/W*360,player.y/H*270,5,0,7);mx.fill();mx.fillStyle='#ff4fa3';mx.beginPath();mx.arc(target.x/W*360,target.y/H*270,5,0,7);mx.fill();
+ mx.fillStyle='#4deaff';mx.beginPath();mx.arc(player.x/W*360,player.y/H*270,5,0,7);mx.fill();if(target){mx.fillStyle='#ff4fa3';mx.beginPath();mx.arc(target.x/W*360,target.y/H*270,5,0,7);mx.fill();}
 }
 function enterInterior(place){activeInterior=place;paused=true;document.getElementById('interior').style.display='grid';document.getElementById('roomTitle').textContent=place.name;document.getElementById('roomNpc').textContent=place.npc;document.getElementById('roomText').textContent=place.greeting+' '+place.task;const action=document.getElementById('roomAction');action.textContent=place.done?'DÉFI DÉJÀ TERMINÉ':'FAIRE LE MINI-DÉFI';action.disabled=place.done}
 document.getElementById('roomAction').onclick=()=>{if(!activeInterior||activeInterior.done)return;activeInterior.done=true;credits+=activeInterior.reward;try{localStorage.setItem('nd_credits',String(credits))}catch(e){}document.getElementById('credits').textContent=credits;document.getElementById('roomText').textContent='Bravo ! Le personnage te remercie. Tu as gagné '+activeInterior.reward+' crédits. Reviens quand tu veux !';document.getElementById('roomAction').textContent='DÉFI TERMINÉ';document.getElementById('roomAction').disabled=true;notify('Mini-défi réussi : +'+activeInterior.reward+' crédits')}
