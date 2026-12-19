@@ -103,7 +103,7 @@ let activeInterior=null;
 let stage=0;
 for(let i=0;i<34;i++){let vertical=i%2===0;traffic.push({x:Math.random()*W,y:Math.random()*H,a:vertical?Math.PI/2:0,s:.65+Math.random()*.55,c:['#ffbd68','#ff5f91','#a8a4ff','#e9f4ff'][i%4],vertical})}
 let target=spots[0],done=0,cam={x:player.x,y:player.y};
-const pedestrians=Array.from({length:22},(_,i)=>({x:i%2===0?12+Math.floor(i/2)*245:74+Math.floor(i/2)*220,y:i%2===0?88+(i*137)%2050:88+(i*173)%2050,vertical:i%2===1,dir:i%3===0?-1:1,pace:.22+(i%5)*.045,phase:i*.8,shirt:['#f4bd75','#8ce3d6','#e9a1d1','#b5baff'][i%4]}));
+const pedestrians=Array.from({length:22},(_,i)=>({x:i%2===0?40+((i*193)%2720):Math.floor(i/2%10)*280+(i%4===1?10:76),y:i%2===0?Math.floor(i/2%8)*280+(i%4===0?10:76):50+((i*173)%2100),vertical:i%2===1,dir:i%3===0?-1:1,pace:.22+(i%5)*.045,phase:i*.8,shirt:['#f4bd75','#8ce3d6','#e9a1d1','#b5baff'][i%4]}));
 let cityClock=0;
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function notify(s){let el=document.getElementById('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
