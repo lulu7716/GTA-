@@ -71,13 +71,13 @@ button:hover{filter:brightness(1.12);transform:translateY(-1px)}
 <div id="shop" class="panel"><h2>BOUTIQUE NÉON</h2><p style="color:#9bb6c9;font-size:12px">Personnalise la couleur de ton véhicule.</p><div id="shopList"></div><button id="closeShop" style="margin-top:16px;width:100%">FERMER</button></div>
 <div id="garage" class="panel"><h2>GARAGE NOVA</h2><p style="color:#9bb6c9;font-size:12px">Choisis ton véhicule. Les crédits sont conservés sur cet appareil.</p><div id="carList"></div><button id="closeGarage" style="margin-top:16px;width:100%">FERMER</button></div>
 <div id="interior"><div id="room" class="panel"><div style="font-size:11px;letter-spacing:3px;color:var(--pink)">LIEU À EXPLORER</div><h2 id="roomTitle" style="color:var(--cyan);letter-spacing:2px;margin:8px 0">CAFÉ PIXEL</h2><div id="roomScene"><div class="roomProp"></div><div class="roomPerson" id="roomNpc">🧑‍🍳</div><div class="roomProp" style="border-color:#4deaff;background:#4deaff33"></div></div><p id="roomText">Un lieu animé du quartier.</p><button id="roomAction">PARLER AU PERSONNAGE</button><button id="leaveRoom" style="margin-left:8px;background:linear-gradient(100deg,#ff80bd,#ffc0df)">SORTIR</button></div></div>
-<div id="overlay"><div id="menu" class="panel"><div style="color:var(--pink);font-size:11px;letter-spacing:4px;font-weight:900">UNE VILLE. MILLE POSSIBILITÉS.</div><h1>NEON<br><span>DISTRICT</span></h1><p class="subtitle">Explore une métropole futuriste, conduis dans ses quartiers, découvre des lieux secrets et relève des défis de livraison et de pilotage. La ville est à toi.</p><button id="start">ENTRER DANS LA VILLE</button><div class="small">Jeu indépendant original · Prototype jouable · Sauvegarde locale automatique</div></div></div>
+<div id="overlay"><div id="menu" class="panel"><div style="color:var(--pink);font-size:11px;letter-spacing:4px;font-weight:900">UNE VILLE. MILLE POSSIBILITÉS.</div><h1>NEON<br><span>DISTRICT</span></h1><p class="subtitle">Explore une métropole futuriste, conduis dans ses quartiers, rencontre ses habitants et relève des défis de livraison, de découverte et de pilotage. Une aventure urbaine originale, sans armes ni violence.</p><button id="start">ENTRER DANS LA VILLE</button><div class="small">Jeu indépendant original · Aventure familiale conseillée dès 12 ans · Sauvegarde locale</div></div></div>
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),map=document.getElementById('map'),mx=map.getContext('2d');
 const W=2800,H=2200,cell=280,road=86;
 let vw=innerWidth,vh=innerHeight,dpr=Math.min(devicePixelRatio||1,2),running=false,paused=false,mapBig=false,last=0,credits=250,toastTimer=0,garageOpen=false;
-try{credits=Math.max(0,Number(localStorage.getItem('nd_credits'))||250)}catch(e){}
+try{const saved=localStorage.getItem('nd_credits');credits=saved===null?250:Math.max(0,Number(saved)||0)}catch(e){}
 const cars=[{name:'NOVA',cost:0,speed:6.8,color:'#4deaff'},{name:'PULSE',cost:450,speed:8.2,color:'#ff4fa3'},{name:'COMET',cost:900,speed:10,color:'#ffd36a'}];
 let carIndex=0;
 function resize(){vw=innerWidth;vh=innerHeight;canvas.width=Math.floor(vw*dpr);canvas.height=Math.floor(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
@@ -103,6 +103,8 @@ let activeInterior=null;
 let stage=0;
 for(let i=0;i<34;i++){let vertical=i%2===0;traffic.push({x:Math.random()*W,y:Math.random()*H,a:vertical?Math.PI/2:0,s:.65+Math.random()*.55,c:['#ffbd68','#ff5f91','#a8a4ff','#e9f4ff'][i%4],vertical})}
 let target=spots[0],done=0,cam={x:player.x,y:player.y};
+const pedestrians=Array.from({length:22},(_,i)=>({x:i%2===0?12+Math.floor(i/2)*245:74+Math.floor(i/2)*220,y:i%2===0?88+(i*137)%2050:88+(i*173)%2050,vertical:i%2===1,dir:i%3===0?-1:1,pace:.22+(i%5)*.045,phase:i*.8,shirt:['#f4bd75','#8ce3d6','#e9a1d1','#b5baff'][i%4]}));
+let cityClock=0;
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function notify(s){let el=document.getElementById('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 function start(){running=true;document.getElementById('overlay').style.display='none';last=performance.now();requestAnimationFrame(loop)}
@@ -116,6 +118,8 @@ function update(dt){
  let blocked=buildings.some(b=>nx>b.x-15&&nx<b.x+b.w+15&&ny>b.y-15&&ny<b.y+b.h+15);
  if(!blocked){player.x=clamp(nx,20,W-20);player.y=clamp(ny,20,H-20)}else player.speed*=-.22;
  traffic.forEach(t=>{if(t.vertical){t.y+=t.s*dt;if(t.y>H)t.y=0}else{t.x+=t.s*dt;if(t.x>W)t.x=0}});
+ pedestrians.forEach(p=>{if(p.vertical){p.y+=p.dir*p.pace*dt;if(p.y<30||p.y>H-30)p.dir*=-1}else{p.x+=p.dir*p.pace*dt;if(p.x<30||p.x>W-30)p.dir*=-1}});
+ cityClock=(cityClock+dt*.0007)%(Math.PI*2);
  cam.x+=(player.x-cam.x)*Math.min(1,.12*dt);cam.y+=(player.y-cam.y)*Math.min(1,.12*dt);
  let dist=Math.hypot(player.x-target.x,player.y-target.y);
  document.getElementById('speed').textContent=Math.round(Math.abs(player.speed)*22)+' km/h';
@@ -171,10 +175,15 @@ function draw(){
  shops.forEach(s=>{ctx.save();ctx.translate(s.x,s.y);ctx.fillStyle='#ff4fa333';ctx.beginPath();ctx.arc(0,0,29,0,7);ctx.fill();ctx.strokeStyle='#ff4fa3';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText('SHOP',0,4);ctx.fillText(s.name,0,-40);ctx.restore()});
  spots.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,27+Math.sin(performance.now()/250)*4,0,7);ctx.fillStyle='#4deaff22';ctx.fill();ctx.strokeStyle='#4deaff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(s.name,s.x,s.y-38)});
  traffic.forEach(t=>{ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.vertical?Math.PI/2:0);ctx.fillStyle=t.c;ctx.fillRect(-15,-8,30,16);ctx.fillStyle='#172330';ctx.fillRect(-6,-6,12,12);ctx.restore()});
+ pedestrians.forEach(p=>{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.vertical?Math.PI/2:0);ctx.fillStyle='#17202b';ctx.fillRect(-4,3,3,8);ctx.fillRect(2,3,3,8);ctx.fillStyle=p.shirt;ctx.beginPath();ctx.roundRect(-5,-5,10,10,3);ctx.fill();ctx.fillStyle='#f0c49d';ctx.beginPath();ctx.arc(0,-9,4,0,Math.PI*2);ctx.fill();ctx.restore()});
  // player vehicle
  shards.forEach(p=>{if(!p.taken){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(performance.now()/700);ctx.fillStyle='#ffd36a';ctx.shadowColor='#ffd36a';ctx.shadowBlur=15;ctx.fillRect(-6,-6,12,12);ctx.restore()}});
  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);ctx.shadowColor=cars[carIndex].color;ctx.shadowBlur=22;ctx.fillStyle=cars[carIndex].color;ctx.beginPath();ctx.roundRect(-22,-12,44,24,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#102b3a';ctx.fillRect(-6,-9,16,18);ctx.fillStyle='#fff';ctx.fillRect(14,-8,5,5);ctx.fillRect(14,3,5,5);ctx.restore();
  ctx.restore();
+ // Gentle day/night lighting cycle, without hiding gameplay information.
+ const night=(Math.sin(cityClock)+1)/2;
+ ctx.fillStyle='rgba(5,12,34,'+(0.04+night*.28).toFixed(3)+')';
+ ctx.fillRect(0,0,vw,vh);
  // minimap
  mx.clearRect(0,0,360,270);mx.fillStyle='#0c1925';mx.fillRect(0,0,360,270);mx.fillStyle='#31404b';for(let x=0;x<360;x+=36)mx.fillRect(x,0,7,270);for(let y=0;y<270;y+=36)mx.fillRect(0,y,360,7);
  mx.fillStyle='#4deaff';mx.beginPath();mx.arc(player.x/W*360,player.y/H*270,5,0,7);mx.fill();mx.fillStyle='#ff4fa3';mx.beginPath();mx.arc(target.x/W*360,target.y/H*270,5,0,7);mx.fill();
