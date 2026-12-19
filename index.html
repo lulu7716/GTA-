@@ -66,7 +66,7 @@ for(let y=0;y<H;y+=cell)for(let x=0;x<W;x+=cell){
 }
 const spots=[{x:W/2+440,y:H/2-280,name:'CENTRAL PLAZA',type:'mission'},{x:W/2-650,y:H/2+420,name:'PORT AZUR',type:'delivery'},{x:W/2+720,y:H/2+650,name:'JARDINS LUMIÈRE',type:'park'},{x:W/2-720,y:H/2-600,name:'TOUR NOVA',type:'view'}];
 const shards=Array.from({length:24},(_,i)=>({x:180+((i*317)%2440),y:150+((i*487)%1900),taken:false}));
-const shops=[{x:140,y:140,name:'PIXEL SHOP'},{x:2660,y:1960,name:'COLOR LAB'}];
+const shops=[{x:323,y:323,name:'PIXEL SHOP'},{x:2563,y:2003,name:'COLOR LAB'}];
 const missionStages=[{title:'Première découverte',reward:150},{title:'Livraison express',reward:200},{title:'Tour des quartiers',reward:250}];
 let stage=0;
 for(let i=0;i<34;i++){let vertical=i%2===0;traffic.push({x:Math.random()*W,y:Math.random()*H,a:vertical?Math.PI/2:0,s:.65+Math.random()*.55,c:['#ffbd68','#ff5f91','#a8a4ff','#e9f4ff'][i%4],vertical})}
