@@ -74,6 +74,21 @@ for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=Math.cos(a)*103,z=Math.sin(a)*75;co
 
 const grid=new THREE.GridHelper(250,50,0x1c4862,0x13263d);grid.position.y=-.08;trackGroup.add(grid);
 const arch=new THREE.Mesh(new THREE.BoxGeometry(22,1,1),mat('#102e48',.6));arch.position.set(0,8,-55);trackGroup.add(arch);const sign=new THREE.Mesh(new THREE.BoxGeometry(14,2.2,.4),new THREE.MeshBasicMaterial({color:0x0b7895}));sign.position.set(0,9,-55);trackGroup.add(sign);
+// Ligne de départ/arrivée à damier et feux de course
+const checkerA=mat('#f2f7ff',.1,.7),checkerB=mat('#111827',.1,.8);
+for(let col=0;col<16;col++){
+ for(let row=0;row<2;row++){
+  const tile=new THREE.Mesh(new THREE.BoxGeometry(1.22,.055,.68),(col+row)%2?checkerA:checkerB);
+  tile.position.set(-9.15+col*1.22,.24,-55.15+row*.68);trackGroup.add(tile);
+ }
+}
+const startLightMat=new THREE.MeshBasicMaterial({color:0xff304f});
+for(let i=0;i<5;i++){
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),startLightMat);
+ lamp.position.set(-4+i*2,7.15,-55);trackGroup.add(lamp);
+}
+const startFrame=new THREE.Mesh(new THREE.BoxGeometry(12,.18,.22),mat('#9ab7c9',.8,.25));
+startFrame.position.set(0,7.7,-55);trackGroup.add(startFrame);
 const standMat=mat('#172c49',.35,.65),seatMat=mat('#263e62',.2,.8);
 for(let i=0;i<10;i++){const a=i/10*Math.PI*2,x=Math.cos(a)*91,z=Math.sin(a)*67;const stand=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(18,3,7),standMat);base.position.y=1.5;stand.add(base);for(let row=0;row<4;row++){const bench=new THREE.Mesh(new THREE.BoxGeometry(17,.35,1.1),seatMat);bench.position.set(0,3+row*.65,-2.5+row*1.35);stand.add(bench)}stand.position.set(x,0,z);stand.rotation.y=-a;trackGroup.add(stand)}
 const windowMats=[new THREE.MeshBasicMaterial({color:0x28dfff}),new THREE.MeshBasicMaterial({color:0xff4ca8}),new THREE.MeshBasicMaterial({color:0xffd36b})];const windowGeo=new THREE.BoxGeometry(.72,.48,.12);for(let i=0;i<32;i++){const a=i/32*Math.PI*2,r=112+(i%3)*7,x=Math.cos(a)*r,z=Math.sin(a)*r*.74,h=10+(i*7%23);const tower=new THREE.Mesh(new THREE.BoxGeometry(7,h,7),mat(i%2?'#17233d':'#202448',.35,.65));tower.position.set(x,h/2-.1,z);trackGroup.add(tower);for(let row=0;row<Math.floor(h/4);row++){for(let col=0;col<2;col++){if((i+row*3+col)%4===0)continue;const win=new THREE.Mesh(windowGeo,windowMats[(i+row+col)%3]);win.position.set(x-1.65+col*3.3,2+row*3.4,z-3.58);trackGroup.add(win)}}const roof=new THREE.Mesh(new THREE.BoxGeometry(7.4,.35,7.4),mat(i%3?'#1a4961':'#5b285f',.55,.3));roof.position.set(x,h,z);trackGroup.add(roof)}
