@@ -99,7 +99,8 @@ try{
 }catch(e){}
 function resize(){vw=innerWidth;vh=innerHeight;canvas.width=Math.floor(vw*dpr);canvas.height=Math.floor(vh*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
-const player={x:W/2,y:H/2,angle:0,speed:0,color:'#4deaff'};
+const spawnPoint={x:W/2,y:H/2,angle:0};
+const player={x:spawnPoint.x,y:spawnPoint.y,angle:spawnPoint.angle,speed:0,color:'#4deaff'};
 const blocks=[],traffic=[],buildings=[],parks=[];
 for(let y=0;y<H;y+=cell)for(let x=0;x<W;x+=cell){
  const bx=x+road/2,by=y+road/2,bw=cell-road,bh=cell-road;
@@ -185,7 +186,7 @@ document.querySelectorAll('.touchBtn[data-action]').forEach(btn=>{
   btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('lostpointercapture',up);
  }else btn.addEventListener('pointerdown',e=>{e.preventDefault();triggerAction(action)});
 });
-addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'&&running){paused=!paused;notify(paused?'Pause':'Reprise');if(!paused){last=performance.now();requestAnimationFrame(loop)}}if(k==='r'){player.x=cam.x;player.y=cam.y;player.speed=0;notify('Véhicule replacé')}if(k==='m'){mapBig=!mapBig;map.style.width=mapBig?'min(70vw,600px)':'180px';map.style.height=mapBig?'min(70vh,450px)':'135px';notify(mapBig?'Carte agrandie':'Carte réduite')}if(k==='g'&&running&&!document.getElementById('shop').style.display.includes('block')){garageOpen=!garageOpen;document.getElementById('garage').style.display=garageOpen?'block':'none';paused=garageOpen;if(garageOpen)renderGarage();else{last=performance.now();requestAnimationFrame(loop)}}
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'&&running){paused=!paused;notify(paused?'Pause':'Reprise');if(!paused){last=performance.now();requestAnimationFrame(loop)}}if(k==='r'){player.x=spawnPoint.x;player.y=spawnPoint.y;player.angle=spawnPoint.angle;player.speed=0;cam.x=player.x;cam.y=player.y;notify('Véhicule replacé au garage central')}if(k==='m'){mapBig=!mapBig;map.style.width=mapBig?'min(70vw,600px)':'180px';map.style.height=mapBig?'min(70vh,450px)':'135px';notify(mapBig?'Carte agrandie':'Carte réduite')}if(k==='g'&&running&&!document.getElementById('shop').style.display.includes('block')){garageOpen=!garageOpen;document.getElementById('garage').style.display=garageOpen?'block':'none';paused=garageOpen;if(garageOpen)renderGarage();else{last=performance.now();requestAnimationFrame(loop)}}
 if(k==='e'&&!garageOpen&&!paused){
  const disabledTarget=serviceRobots.find(r=>r.active&&Math.hypot(player.x-r.x,player.y-r.y)<85);
  if(disabledTarget&&!recoveryBot){
